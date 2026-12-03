@@ -1,5 +1,4 @@
 #include "binary_tree.h"
-#include <limits.h>
 
 BSTree* bst_create(void) {
     BSTree* tree = (BSTree*)malloc(sizeof(BSTree));
@@ -191,14 +190,36 @@ typedef struct BFSNode {
     struct BFSNode* next;
 } BFSNode;
 
+static bool bfs_enqueue(BFSNode** head, BFSNode** tail, const TreeNode* tree_node) {
+    BFSNode* node = (BFSNode*)malloc(sizeof(BFSNode));
+    if (!node) return false;
+    node->tree_node = tree_node;
+    node->next = NULL;
+    if (*tail == NULL) {
+        *head = node;
+    } else {
+        (*tail)->next = node;
+    }
+    *tail = node;
+    return true;
+}
+
+static void bfs_free_queue(BFSNode* head) {
+    while (head != NULL) {
+        BFSNode* temp = head;
+        head = head->next;
+        free(temp);
+    }
+}
+
 void bst_levelorder(const BSTree* tree, TreeVisitFunc visit) {
     if (!tree || !tree->root || !visit) return;
 
-    BFSNode* head = (BFSNode*)malloc(sizeof(BFSNode));
-    if (!head) return;
-    head->tree_node = tree->root;
-    head->next = NULL;
-    BFSNode* tail = head;
+    BFSNode* head = NULL;
+    BFSNode* tail = NULL;
+    if (!bfs_enqueue(&head, &tail, tree->root)) {
+        return;
+    }
 
     while (head != NULL) {
         BFSNode* curr = head;
@@ -208,39 +229,15 @@ void bst_levelorder(const BSTree* tree, TreeVisitFunc visit) {
         }
 
         const TreeNode* tn = curr->tree_node;
+        free(curr);
+
         visit(tn->data);
 
-        if (tn->left != NULL) {
-            BFSNode* new_node = (BFSNode*)malloc(sizeof(BFSNode));
-            if (new_node) {
-                new_node->tree_node = tn->left;
-                new_node->next = NULL;
-                if (tail == NULL) {
-                    head = new_node;
-                    tail = new_node;
-                } else {
-                    tail->next = new_node;
-                    tail = new_node;
-                }
-            }
+        if ((tn->left != NULL && !bfs_enqueue(&head, &tail, tn->left)) ||
+            (tn->right != NULL && !bfs_enqueue(&head, &tail, tn->right))) {
+            bfs_free_queue(head);
+            return;
         }
-
-        if (tn->right != NULL) {
-            BFSNode* new_node = (BFSNode*)malloc(sizeof(BFSNode));
-            if (new_node) {
-                new_node->tree_node = tn->right;
-                new_node->next = NULL;
-                if (tail == NULL) {
-                    head = new_node;
-                    tail = new_node;
-                } else {
-                    tail->next = new_node;
-                    tail = new_node;
-                }
-            }
-        }
-
-        free(curr);
     }
 }
 
@@ -288,28 +285,24 @@ bool bst_is_empty(const BSTree* tree) {
     return !tree || tree->size == 0;
 }
 
-static bool validate_bst(const TreeNode* node, long min_val, long max_val) {
+static bool validate_bst(const TreeNode* node, const TreeNode* min_node, const TreeNode* max_node) {
     if (node == NULL) return true;
-    if ((long)node->data <= min_val || (long)node->data >= max_val) {
+    if ((min_node != NULL && node->data <= min_node->data) ||
+        (max_node != NULL && node->data >= max_node->data)) {
         return false;
     }
-    return validate_bst(node->left, min_val, node->data) &&
-           validate_bst(node->right, node->data, max_val);
+    return validate_bst(node->left, min_node, node) &&
+           validate_bst(node->right, node, max_node);
 }
 
 bool bst_is_valid(const BSTree* tree) {
     if (!tree) return false;
-    return validate_bst(tree->root, LONG_MIN, LONG_MAX);
+    return validate_bst(tree->root, NULL, NULL);
 }
 
 StatusCode bst_lowest_common_ancestor(const BSTree* tree, int val1, int val2, int* out_lca) {
     if (!tree || !out_lca) return STATUS_ERR_NULL_PTR;
     if (tree->root == NULL) return STATUS_ERR_EMPTY;
-
-    // Both values must exist in the tree
-    if (!bst_search(tree, val1) || !bst_search(tree, val2)) {
-        return STATUS_ERR_NOT_FOUND;
-    }
 
     const TreeNode* curr = tree->root;
     while (curr != NULL) {
@@ -318,8 +311,11 @@ StatusCode bst_lowest_common_ancestor(const BSTree* tree, int val1, int val2, in
         } else if (val1 > curr->data && val2 > curr->data) {
             curr = curr->right;
         } else {
-            *out_lca = curr->data;
-            return STATUS_OK;
+            if (search_node(curr, val1) && search_node(curr, val2)) {
+                *out_lca = curr->data;
+                return STATUS_OK;
+            }
+            return STATUS_ERR_NOT_FOUND;
         }
     }
 

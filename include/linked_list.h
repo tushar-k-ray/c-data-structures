@@ -144,6 +144,11 @@ DList* dlist_create(void);
 void dlist_destroy(DList** list_ptr);
 
 /**
+ * Removes all nodes from the doubly linked list without freeing the container.
+ */
+void dlist_clear(DList* list);
+
+/**
  * Prepends a new node to the front of the doubly linked list. O(1)
  */
 StatusCode dlist_push_front(DList* list, int value);
@@ -167,6 +172,16 @@ StatusCode dlist_pop_back(DList* list, int* out_value);
  * Deletes first node with specified value from the doubly linked list. O(n)
  */
 StatusCode dlist_delete_value(DList* list, int value);
+
+/**
+ * Finds the first occurrence of value and stores its 0-based index. O(n)
+ */
+StatusCode dlist_find(const DList* list, int value, size_t* out_index);
+
+/**
+ * Retrieves the value at the specified 0-based index without removal. O(n)
+ */
+StatusCode dlist_get(const DList* list, size_t index, int* out_value);
 
 /**
  * Returns the size of the doubly linked list.

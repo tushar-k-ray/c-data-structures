@@ -68,6 +68,12 @@ void test_stack_postfix_eval(void) {
     TEST_ASSERT(stack_eval_postfix("50 20 - 5 /", &result) == STATUS_OK && result == 6, "50 20 - 5 / evaluates to 6");
     TEST_ASSERT(stack_eval_postfix("10 0 /", &result) == STATUS_ERR_INVALID_ARG, "divide by zero returns error");
     TEST_ASSERT(stack_eval_postfix("5 +", &result) == STATUS_ERR_INVALID_ARG, "malformed expression returns error");
+    TEST_ASSERT(stack_eval_postfix("-10 3 +", &result) == STATUS_OK && result == -7, "-10 3 + evaluates to -7");
+    TEST_ASSERT(stack_eval_postfix("2147483647 1 +", &result) == STATUS_ERR_INVALID_ARG, "addition overflow returns error");
+    TEST_ASSERT(stack_eval_postfix("-2147483648 -1 /", &result) == STATUS_ERR_INVALID_ARG, "INT_MIN / -1 overflow returns error");
+    TEST_ASSERT(stack_eval_postfix("9999999999999", &result) == STATUS_ERR_INVALID_ARG, "out-of-range integer literal returns error");
+    TEST_ASSERT(stack_push(NULL, 1) == STATUS_ERR_NULL_PTR, "stack_push(NULL) returns NULL_PTR");
+    TEST_ASSERT(stack_eval_postfix(NULL, &result) == STATUS_ERR_NULL_PTR, "stack_eval_postfix(NULL) returns NULL_PTR");
 }
 
 void run_stack_tests(void) {

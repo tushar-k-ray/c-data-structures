@@ -160,8 +160,43 @@ void test_dlist_operations(void) {
     TEST_ASSERT(dlist_delete_value(dl, 30) == STATUS_OK, "delete value 30");
     TEST_ASSERT(dlist_size(dl) == 1, "dlist size is now 1");
 
+    // Test dlist_find, dlist_get, and dlist_clear
+    dlist_push_back(dl, 30);
+    dlist_push_back(dl, 40);
+    dlist_push_back(dl, 50); // [20, 30, 40, 50]
+    size_t idx = 0;
+    TEST_ASSERT(dlist_find(dl, 40, &idx) == STATUS_OK && idx == 2, "dlist_find finds 40 at index 2");
+    TEST_ASSERT(dlist_find(dl, 999, &idx) == STATUS_ERR_NOT_FOUND, "dlist_find non-existent returns NOT_FOUND");
+    TEST_ASSERT(dlist_get(dl, 0, &v) == STATUS_OK && v == 20, "dlist_get index 0 is 20");
+    TEST_ASSERT(dlist_get(dl, 3, &v) == STATUS_OK && v == 50, "dlist_get index 3 (from tail) is 50");
+    TEST_ASSERT(dlist_get(dl, 4, &v) == STATUS_ERR_OUT_OF_BOUNDS, "dlist_get out of bounds returns error");
+
+    dlist_clear(dl);
+    TEST_ASSERT(dlist_is_empty(dl) == true && dlist_size(dl) == 0, "dlist_clear empties list");
+
     dlist_destroy(&dl);
     TEST_ASSERT(dl == NULL, "dlist pointer is NULL after destroy");
+}
+
+void test_list_edge_cases(void) {
+    int v = 0;
+    size_t idx = 0;
+    SList* empty1 = slist_create();
+    SList* empty2 = slist_create();
+    SList* merged = NULL;
+
+    TEST_ASSERT(slist_merge_sorted(empty1, empty2, &merged) == STATUS_OK, "merge two empty lists succeeds");
+    TEST_ASSERT(slist_is_empty(merged) == true, "merged empty list is empty");
+    slist_destroy(&merged);
+
+    TEST_ASSERT(slist_push_front(NULL, 1) == STATUS_ERR_NULL_PTR, "slist_push_front(NULL) returns NULL_PTR");
+    TEST_ASSERT(slist_pop_front(NULL, &v) == STATUS_ERR_NULL_PTR, "slist_pop_front(NULL) returns NULL_PTR");
+    TEST_ASSERT(slist_get(empty1, 0, NULL) == STATUS_ERR_NULL_PTR, "slist_get with NULL out_value returns NULL_PTR");
+    TEST_ASSERT(dlist_push_back(NULL, 1) == STATUS_ERR_NULL_PTR, "dlist_push_back(NULL) returns NULL_PTR");
+    TEST_ASSERT(dlist_find(NULL, 1, &idx) == STATUS_ERR_NULL_PTR, "dlist_find(NULL) returns NULL_PTR");
+
+    slist_destroy(&empty1);
+    slist_destroy(&empty2);
 }
 
 void run_linked_list_tests(void) {
@@ -170,4 +205,5 @@ void run_linked_list_tests(void) {
     test_slist_cycle_detection();
     test_slist_merge_sorted();
     test_dlist_operations();
+    test_list_edge_cases();
 }

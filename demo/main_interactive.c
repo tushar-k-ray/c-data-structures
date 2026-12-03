@@ -20,6 +20,10 @@ static void clear_input_buffer(void) {
 /* ========================================================================= */
 static void menu_linked_list(void) {
     SList* list = slist_create();
+    if (!list) {
+        printf("Error: failed to allocate linked list.\n");
+        return;
+    }
     int choice = 0;
     int val = 0;
     size_t idx = 0;
@@ -123,6 +127,10 @@ static void menu_linked_list(void) {
 /* ========================================================================= */
 static void menu_stack(void) {
     Stack* s = stack_create();
+    if (!s) {
+        printf("Error: failed to allocate stack.\n");
+        return;
+    }
     int choice = 0;
     int val = 0;
     char buffer[256];
@@ -211,6 +219,10 @@ static void menu_stack(void) {
 /* ========================================================================= */
 static void menu_queue(void) {
     Queue* q = queue_create();
+    if (!q) {
+        printf("Error: failed to allocate queue.\n");
+        return;
+    }
     int choice = 0;
     int val = 0;
 
@@ -271,6 +283,10 @@ static void menu_queue(void) {
 /* ========================================================================= */
 static void menu_binary_tree(void) {
     BSTree* tree = bst_create();
+    if (!tree) {
+        printf("Error: failed to allocate binary search tree.\n");
+        return;
+    }
     int choice = 0;
     int val = 0, val2 = 0;
 

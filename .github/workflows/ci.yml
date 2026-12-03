@@ -1,0 +1,17 @@
+name: C11 Build & Test
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build all targets
+        run: make all
+      - name: Run unit tests with ASan & UBSan
+        run: make test

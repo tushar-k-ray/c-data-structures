@@ -294,33 +294,55 @@ bool slist_has_cycle(const SList* list) {
     return false;
 }
 
+static StatusCode slist_append_with_tail(SList* list, SNode** tail, int value) {
+    SNode* new_node = (SNode*)malloc(sizeof(SNode));
+    if (!new_node) return STATUS_ERR_ALLOC;
+
+    new_node->data = value;
+    new_node->next = NULL;
+
+    if (*tail == NULL) {
+        list->head = new_node;
+    } else {
+        (*tail)->next = new_node;
+    }
+    *tail = new_node;
+    list->size++;
+    return STATUS_OK;
+}
+
 StatusCode slist_merge_sorted(const SList* list1, const SList* list2, SList** out_merged) {
     if (!list1 || !list2 || !out_merged) return STATUS_ERR_NULL_PTR;
 
     SList* merged = slist_create();
     if (!merged) return STATUS_ERR_ALLOC;
 
+    SNode* tail = NULL;
     const SNode* p1 = list1->head;
     const SNode* p2 = list2->head;
 
     while (p1 != NULL && p2 != NULL) {
+        int val;
         if (p1->data <= p2->data) {
-            slist_push_back(merged, p1->data);
+            val = p1->data;
             p1 = p1->next;
         } else {
-            slist_push_back(merged, p2->data);
+            val = p2->data;
             p2 = p2->next;
+        }
+        if (slist_append_with_tail(merged, &tail, val) != STATUS_OK) {
+            slist_destroy(&merged);
+            return STATUS_ERR_ALLOC;
         }
     }
 
-    while (p1 != NULL) {
-        slist_push_back(merged, p1->data);
-        p1 = p1->next;
-    }
-
-    while (p2 != NULL) {
-        slist_push_back(merged, p2->data);
-        p2 = p2->next;
+    const SNode* rem = (p1 != NULL) ? p1 : p2;
+    while (rem != NULL) {
+        if (slist_append_with_tail(merged, &tail, rem->data) != STATUS_OK) {
+            slist_destroy(&merged);
+            return STATUS_ERR_ALLOC;
+        }
+        rem = rem->next;
     }
 
     *out_merged = merged;
@@ -359,9 +381,8 @@ DList* dlist_create(void) {
     return list;
 }
 
-void dlist_destroy(DList** list_ptr) {
-    if (!list_ptr || !*list_ptr) return;
-    DList* list = *list_ptr;
+void dlist_clear(DList* list) {
+    if (!list) return;
 
     DNode* curr = list->head;
     while (curr != NULL) {
@@ -370,7 +391,15 @@ void dlist_destroy(DList** list_ptr) {
         free(temp);
     }
 
-    free(list);
+    list->head = NULL;
+    list->tail = NULL;
+    list->size = 0;
+}
+
+void dlist_destroy(DList** list_ptr) {
+    if (!list_ptr || !*list_ptr) return;
+    dlist_clear(*list_ptr);
+    free(*list_ptr);
     *list_ptr = NULL;
 }
 
@@ -479,6 +508,44 @@ StatusCode dlist_delete_value(DList* list, int value) {
     free(curr);
     list->size--;
 
+    return STATUS_OK;
+}
+
+StatusCode dlist_find(const DList* list, int value, size_t* out_index) {
+    if (!list) return STATUS_ERR_NULL_PTR;
+
+    const DNode* curr = list->head;
+    size_t idx = 0;
+    while (curr != NULL) {
+        if (curr->data == value) {
+            if (out_index) *out_index = idx;
+            return STATUS_OK;
+        }
+        curr = curr->next;
+        idx++;
+    }
+
+    return STATUS_ERR_NOT_FOUND;
+}
+
+StatusCode dlist_get(const DList* list, size_t index, int* out_value) {
+    if (!list || !out_value) return STATUS_ERR_NULL_PTR;
+    if (index >= list->size) return STATUS_ERR_OUT_OF_BOUNDS;
+
+    const DNode* curr;
+    if (index < list->size / 2) {
+        curr = list->head;
+        for (size_t i = 0; i < index; i++) {
+            curr = curr->next;
+        }
+    } else {
+        curr = list->tail;
+        for (size_t i = list->size - 1; i > index; i--) {
+            curr = curr->prev;
+        }
+    }
+
+    *out_value = curr->data;
     return STATUS_OK;
 }
 

@@ -1,5 +1,7 @@
 #include "stack.h"
 #include <ctype.h>
+#include <errno.h>
+#include <limits.h>
 
 Stack* stack_create(void) {
     Stack* stack = (Stack*)malloc(sizeof(Stack));
@@ -110,7 +112,11 @@ StatusCode stack_is_balanced_parentheses(const char* expression, bool* out_is_ba
         char ch = expression[i];
 
         if (ch == '(' || ch == '{' || ch == '[') {
-            stack_push(s, (int)ch);
+            StatusCode sc = stack_push(s, (int)ch);
+            if (sc != STATUS_OK) {
+                stack_destroy(&s);
+                return sc;
+            }
         } else if (ch == ')' || ch == '}' || ch == ']') {
             if (stack_is_empty(s)) {
                 balanced = false;
@@ -153,9 +159,18 @@ StatusCode stack_eval_postfix(const char* postfix, int* out_result) {
         // Check if number (could be negative if followed by digit)
         if (isdigit((unsigned char)*p) || (*p == '-' && isdigit((unsigned char)*(p + 1)))) {
             char* endptr = NULL;
+            errno = 0;
             long val = strtol(p, &endptr, 10);
+            if (errno == ERANGE || val < INT_MIN || val > INT_MAX) {
+                stack_destroy(&s);
+                return STATUS_ERR_INVALID_ARG;
+            }
             p = endptr;
-            stack_push(s, (int)val);
+            StatusCode sc = stack_push(s, (int)val);
+            if (sc != STATUS_OK) {
+                stack_destroy(&s);
+                return sc;
+            }
         } else if (*p == '+' || *p == '-' || *p == '*' || *p == '/') {
             char op = *p;
             p++;
@@ -166,20 +181,28 @@ StatusCode stack_eval_postfix(const char* postfix, int* out_result) {
                 return STATUS_ERR_INVALID_ARG;
             }
 
-            int res = 0;
+            long long res = 0;
             switch (op) {
-                case '+': res = op1 + op2; break;
-                case '-': res = op1 - op2; break;
-                case '*': res = op1 * op2; break;
+                case '+': res = (long long)op1 + (long long)op2; break;
+                case '-': res = (long long)op1 - (long long)op2; break;
+                case '*': res = (long long)op1 * (long long)op2; break;
                 case '/':
-                    if (op2 == 0) {
+                    if (op2 == 0 || (op1 == INT_MIN && op2 == -1)) {
                         stack_destroy(&s);
-                        return STATUS_ERR_INVALID_ARG; // divide by zero
+                        return STATUS_ERR_INVALID_ARG; // divide by zero or overflow
                     }
-                    res = op1 / op2;
+                    res = (long long)op1 / (long long)op2;
                     break;
             }
-            stack_push(s, res);
+            if (res < INT_MIN || res > INT_MAX) {
+                stack_destroy(&s);
+                return STATUS_ERR_INVALID_ARG;
+            }
+            StatusCode sc = stack_push(s, (int)res);
+            if (sc != STATUS_OK) {
+                stack_destroy(&s);
+                return sc;
+            }
         } else {
             stack_destroy(&s);
             return STATUS_ERR_INVALID_ARG;

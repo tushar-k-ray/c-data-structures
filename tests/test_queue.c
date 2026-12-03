@@ -44,6 +44,10 @@ void test_queue_core_operations(void) {
 
     queue_destroy(&q);
     TEST_ASSERT(q == NULL, "queue pointer is NULL after destroy");
+
+    TEST_ASSERT(queue_enqueue(NULL, 1) == STATUS_ERR_NULL_PTR, "queue_enqueue(NULL) returns NULL_PTR");
+    TEST_ASSERT(queue_dequeue(NULL, &val) == STATUS_ERR_NULL_PTR, "queue_dequeue(NULL) returns NULL_PTR");
+    TEST_ASSERT(queue_peek(NULL, &val) == STATUS_ERR_NULL_PTR, "queue_peek(NULL) returns NULL_PTR");
 }
 
 void run_queue_tests(void) {

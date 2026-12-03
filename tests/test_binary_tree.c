@@ -1,5 +1,6 @@
 #include "test_harness.h"
 #include "binary_tree.h"
+#include <limits.h>
 
 static int g_traversal_buf[64];
 static size_t g_traversal_idx = 0;
@@ -79,6 +80,16 @@ void test_bst_traversals(void) {
         if (g_traversal_buf[i] != exp_preorder[i]) preorder_ok = false;
     }
     TEST_ASSERT(preorder_ok, "pre-order traversal matches expected sequence");
+
+    // Post-order (Left, Right, Root): 20, 40, 30, 60, 80, 70, 50
+    g_traversal_idx = 0;
+    bst_postorder(tree, collect_traversal);
+    int exp_postorder[] = {20, 40, 30, 60, 80, 70, 50};
+    bool postorder_ok = (g_traversal_idx == 7);
+    for (size_t i = 0; i < 7 && postorder_ok; i++) {
+        if (g_traversal_buf[i] != exp_postorder[i]) postorder_ok = false;
+    }
+    TEST_ASSERT(postorder_ok, "post-order traversal matches expected sequence");
 
     // Level-order (BFS): 50, 30, 70, 20, 40, 60, 80
     g_traversal_idx = 0;
@@ -167,9 +178,33 @@ void test_bst_lowest_common_ancestor(void) {
     bst_destroy(&tree);
 }
 
+void test_bst_edge_cases(void) {
+    BSTree* tree = bst_create();
+    int val = 0;
+
+    TEST_ASSERT(bst_min(tree, &val) == STATUS_ERR_EMPTY, "bst_min on empty tree returns EMPTY");
+    TEST_ASSERT(bst_max(tree, &val) == STATUS_ERR_EMPTY, "bst_max on empty tree returns EMPTY");
+    TEST_ASSERT(bst_height(tree) == -1, "bst_height on empty tree is -1");
+    TEST_ASSERT(bst_lowest_common_ancestor(tree, 1, 2, &val) == STATUS_ERR_EMPTY, "LCA on empty tree returns EMPTY");
+
+    // INT_MIN and INT_MAX must be valid in BST
+    TEST_ASSERT(bst_insert(tree, 0) == STATUS_OK, "insert 0");
+    TEST_ASSERT(bst_insert(tree, INT_MIN) == STATUS_OK, "insert INT_MIN");
+    TEST_ASSERT(bst_insert(tree, INT_MAX) == STATUS_OK, "insert INT_MAX");
+    TEST_ASSERT(bst_is_valid(tree) == true, "BST with INT_MIN and INT_MAX is valid");
+
+    bst_clear(tree);
+    TEST_ASSERT(bst_is_empty(tree) == true && bst_size(tree) == 0, "bst_clear empties tree");
+    TEST_ASSERT(bst_insert(NULL, 1) == STATUS_ERR_NULL_PTR, "bst_insert(NULL) returns NULL_PTR");
+    TEST_ASSERT(bst_is_valid(NULL) == false, "bst_is_valid(NULL) returns false");
+
+    bst_destroy(&tree);
+}
+
 void run_binary_tree_tests(void) {
     test_bst_insertion_and_search();
     test_bst_traversals();
     test_bst_deletions();
     test_bst_lowest_common_ancestor();
+    test_bst_edge_cases();
 }
