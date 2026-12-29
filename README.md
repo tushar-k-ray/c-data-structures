@@ -10,6 +10,12 @@
 
 ---
 
+## Preview
+
+![c-data-structures ASan/UBSan test suite preview](docs/preview.png)
+
+---
+
 ## 📌 Project Overview
 
 This repository is an industry-grade, production-style implementation of fundamental data structures in **pure C (C11)**. It was built from the ground up to demonstrate mastery of:
